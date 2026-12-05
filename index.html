@@ -1,0 +1,2427 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Specijalna pošiljka Sv. Nikole za Emu</title>
+
+  <script>
+    // =========================================================================
+    // BRZA PODEŠAVANJA (IMENA SLIKA, GLAZBA I DATUMI)
+    // =========================================================================
+
+    const KARTA_SLIKA     = 'karta.jpg';
+    const PAPIR_SLIKA     = 'papir.jpg';
+    const STOLNJAK_SLIKA  = 'stolnjak.jpg';
+    const SAONICE_SLIKA   = 'saonice.png';
+    const MRKVA_SLIKA     = 'mrkva.png';
+    const KAVA_SLIKA      = 'kava.png';
+    const KUCA_SLIKA      = 'kuca.png';
+    const GLAZBA_DATOTEKA = 'glazba.mp3';
+
+    // Folder i limit slika po statusu (slike/dan1-1.jpg ... slike/dan16-4.jpg)
+    const SLIKE_MAPA        = 'slike';
+    const MAX_SLIKA_PO_DANU = 4;
+
+    // Datoteka na GitHub Pagesu u koju tajni ?admin=1 gumb sprema ubrzane statuse
+    const STATUS_JSON_DATOTEKA = 'status.json';
+
+    // TESTIRANJE: Upiši npr. '2026-12-12' da vidiš rutu do tog dana.
+    // PRIJE OBJAVE ZA EMU OBAVEZNO VRATI NA: null
+    const TEST_DATUM = '2026-12-12';
+
+    // RANIJI DOLAZAK: Brzi prečac za zadnji korak ako paket stigne prije 21.12.
+    const PAKET_STIGAO_DATUM = null;
+
+    // Ručni pomaci u samom kodu (automatski se spajaju s podacima iz status.json)
+    const POMAKNUTI_DATUMI = {
+      // 12: '2026-12-17',
+      // 13: '2026-12-17'
+    };
+
+    // Početni kadar na tvojoj karti
+    const POCETNI_KADAR = {
+      goreLijevo: [0, 32],
+      doljeDesno: [52, 84]
+    };
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <style>
+    :root {
+      --pine-dark: #1b2e21;
+      --paper-fallback: #f4ecdc;
+      --paper-border: #bda373;
+      --ink: #2b2016;
+      --ink-soft: #5c4735;
+      --berry: #7e2124;
+      --berry-dark: #63171a;
+      --gold: #b3822b;
+      --moss: #334e3a;
+
+      /* VELIČINA STOLNJAKA (veći broj = krupniji karirani uzorak!) */
+      --stolnjak-velicina: 680px auto;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background-color: var(--pine-dark);
+      /* Krupni, topli božićni karirani stolnjak */
+      background-image: url('stolnjak.jpg');
+      background-repeat: repeat;
+      background-size: var(--stolnjak-velicina);
+      min-height: 100vh;
+      line-height: 1.65;
+      overflow-x: hidden;
+      padding: 18px 12px 68px;
+    }
+
+    /* 100% neprozirni bijeli sloj sa snježnom maglom (8 sekundi nakon pečata) */
+    #whiteFadeOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      pointer-events: none;
+      overflow: hidden;
+      background: #ffffff;
+      opacity: 1;
+      visibility: visible;
+    }
+
+    #whiteFadeOverlay::before,
+    #whiteFadeOverlay::after {
+      content: '';
+      position: absolute;
+      inset: -20%;
+      pointer-events: none;
+    }
+
+    #whiteFadeOverlay::before {
+      background:
+        radial-gradient(ellipse 46% 36% at 22% 30%, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0) 70%),
+        radial-gradient(ellipse 50% 38% at 75% 60%, rgba(246, 250, 255, 0.95) 0%, rgba(255, 255, 255, 0) 72%),
+        radial-gradient(circle at 18% 45%, rgba(255, 255, 255, 0.9) 2px, transparent 3.5px),
+        radial-gradient(circle at 62% 22%, rgba(255, 255, 255, 0.92) 2.5px, transparent 4px),
+        radial-gradient(circle at 82% 78%, rgba(255, 255, 255, 0.88) 2px, transparent 3.5px);
+    }
+
+    #whiteFadeOverlay::after {
+      background:
+        radial-gradient(ellipse 52% 42% at 65% 25%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0) 72%),
+        radial-gradient(ellipse 48% 40% at 30% 75%, rgba(244, 249, 255, 0.92) 0%, rgba(255, 255, 255, 0) 70%),
+        radial-gradient(circle at 40% 65%, rgba(255, 255, 255, 0.92) 3px, transparent 4.5px),
+        radial-gradient(circle at 75% 38%, rgba(255, 255, 255, 0.88) 2px, transparent 3.5px);
+    }
+
+    #whiteFadeOverlay.is-fading {
+      animation: fogSnowFadeIn 8s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+    }
+
+    #whiteFadeOverlay.is-fading::before {
+      animation: fogDriftLeft 8s ease-out forwards;
+    }
+
+    #whiteFadeOverlay.is-fading::after {
+      animation: fogDriftRight 8s ease-out forwards;
+    }
+
+    @keyframes fogSnowFadeIn {
+      0% {
+        opacity: 1;
+        visibility: visible;
+      }
+      14% {
+        opacity: 1;
+        visibility: visible;
+      }
+      55% {
+        opacity: 0.62;
+        visibility: visible;
+      }
+      100% {
+        opacity: 0;
+        visibility: hidden;
+      }
+    }
+
+    @keyframes fogDriftLeft {
+      0% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      100% {
+        transform: translate3d(-8%, 3%, 0) scale(1.1);
+      }
+    }
+
+    @keyframes fogDriftRight {
+      0% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      100% {
+        transform: translate3d(8%, -3%, 0) scale(1.12);
+      }
+    }
+
+    /* Početni zaslon s voštanim pečatom (otključava glazbu + pokreće 8s fade-in) */
+    #introSealScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: pointer;
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+
+    #introSealScreen.is-opening {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .seal-card {
+      width: 100%;
+      max-width: 330px;
+      background-color: var(--paper-fallback);
+      background-image: url('papir.jpg');
+      background-size: cover;
+      border: 3px double var(--paper-border);
+      border-radius: 20px;
+      padding: 32px 24px 28px;
+      text-align: center;
+      box-shadow: 0 18px 46px rgba(43, 32, 22, 0.18), inset 0 0 40px rgba(120, 85, 40, 0.16);
+    }
+
+    .seal-kicker {
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      margin-bottom: 6px;
+    }
+
+    .seal-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: #1e3323;
+      line-height: 1.15;
+      margin-bottom: 24px;
+    }
+
+    .seal-title span {
+      color: var(--berry);
+      font-style: italic;
+    }
+
+    .wax-stamp-btn {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 20px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 32% 28%, #a62b30 0%, #7e2124 55%, #551215 100%);
+      box-shadow:
+        0 10px 22px rgba(99, 23, 26, 0.42),
+        inset 0 3px 6px rgba(255, 195, 185, 0.35),
+        inset 0 -6px 10px rgba(45, 7, 9, 0.55);
+      animation: sealPulse 2.4s ease-in-out infinite;
+      transition: transform 0.2s ease;
+    }
+
+    .wax-stamp-btn::before {
+      content: '';
+      position: absolute;
+      inset: 9px;
+      border-radius: 50%;
+      border: 2px solid rgba(235, 195, 120, 0.48);
+      box-shadow: inset 0 2px 5px rgba(40, 5, 8, 0.45);
+    }
+
+    .wax-stamp-btn:active {
+      transform: scale(0.94);
+    }
+
+    .wax-stamp-letter {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 2.7rem;
+      line-height: 1;
+      color: #f3d79b;
+      text-shadow: 0 2px 3px rgba(45, 5, 8, 0.75);
+      user-select: none;
+    }
+
+    @keyframes sealPulse {
+      0%, 100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.045);
+      }
+    }
+
+    .seal-hint {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      max-width: 740px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Čisti vintage papir bez bijelih plastičnih naljepnica */
+    .card {
+      background-color: var(--paper-fallback);
+      background-image: url('papir.jpg');
+      background-repeat: repeat;
+      background-size: cover;
+      border: 3px double var(--paper-border);
+      border-radius: 18px;
+      padding: 24px 20px;
+      box-shadow: 0 14px 36px rgba(9, 18, 12, 0.52), inset 0 0 50px rgba(120, 85, 40, 0.22);
+      position: relative;
+    }
+
+    /* Tajni admin panel (?admin=1) */
+    .admin-card {
+      border-color: var(--berry);
+      background-color: #fbf4e6;
+    }
+
+    .admin-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .admin-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--berry);
+    }
+
+    .admin-summary {
+      font-size: 0.9rem;
+      background: rgba(220, 195, 155, 0.25);
+      border: 1px dashed var(--gold);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .admin-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .admin-btn-primary {
+      background: linear-gradient(135deg, var(--moss), #233829);
+      color: #fdf6e9;
+      border: 1.5px solid #d4a359;
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .admin-btn-secondary {
+      background: rgba(244, 236, 220, 0.9);
+      color: var(--ink);
+      border: 1.5px solid var(--paper-border);
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .admin-btn-primary:disabled,
+    .admin-btn-secondary:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .admin-setup {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--paper-border);
+      display: grid;
+      gap: 8px;
+    }
+
+    .admin-setup[hidden] {
+      display: none;
+    }
+
+    .admin-field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .admin-field-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .admin-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--paper-border);
+      background: #fffdf8;
+      font-family: inherit;
+      font-size: 0.85rem;
+      color: var(--ink);
+    }
+
+    .admin-msg {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #1e3323;
+      min-height: 20px;
+    }
+
+    .admin-msg.is-error {
+      color: var(--berry);
+    }
+
+    .wax-seal {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--berry);
+      color: #fdf6e9;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid #d4a359;
+      box-shadow: 0 3px 10px rgba(126, 33, 36, 0.35);
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(1.85rem, 5.5vw, 2.55rem);
+      font-weight: 700;
+      line-height: 1.15;
+      color: #1e3323;
+      margin-bottom: 12px;
+    }
+
+    h1 span {
+      color: var(--berry);
+      font-style: italic;
+    }
+
+    .intro-text {
+      color: var(--ink);
+      font-size: 0.98rem;
+      background: rgba(220, 195, 155, 0.22);
+      border: 1px dashed var(--gold);
+      padding: 14px 16px;
+      border-radius: 12px;
+    }
+
+    .status-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .status-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+      font-weight: 800;
+    }
+
+    .status-location {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: #1e3323;
+      line-height: 1.15;
+    }
+
+    .percent-pill {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--berry);
+    }
+
+    .progress-wrap {
+      position: relative;
+      height: 14px;
+      background: rgba(185, 160, 120, 0.35);
+      border: 1px solid var(--paper-border);
+      border-radius: 999px;
+      overflow: visible;
+      margin: 40px 0 20px;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.12);
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--berry) 0%, var(--gold) 65%, var(--moss) 100%);
+      transition: width 0.8s ease;
+    }
+
+    .sleigh-bar-icon {
+      position: absolute;
+      top: 7px;
+      transform: translate(-55%, -82%);
+      transition: left 0.8s ease;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .sleigh-bar-img {
+      width: 88px;
+      height: auto;
+      display: block;
+      filter:
+        contrast(1.1)
+        saturate(1.18)
+        drop-shadow(0 0 2px rgba(255, 250, 238, 0.95))
+        drop-shadow(0 4px 8px rgba(24, 14, 6, 0.6));
+    }
+
+    .map-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .map-btn {
+      background: rgba(244, 236, 220, 0.75);
+      color: #1e3323;
+      border: 1.5px solid var(--paper-border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .map-btn:hover {
+      background: #faf4e8;
+    }
+
+    #map {
+      width: 100%;
+      max-width: 620px;
+      aspect-ratio: 1 / 1;
+      min-height: 300px;
+      border-radius: 14px;
+      border: 3px solid var(--paper-border);
+      background: #d8cfc0;
+      margin: 0 auto 16px;
+      overflow: hidden;
+      z-index: 2;
+      box-shadow: inset 0 0 16px rgba(43, 32, 22, 0.18), 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    .map-error {
+      padding: 24px;
+      text-align: center;
+      color: var(--berry);
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    /* Čisti markeri saonica i kućice bez bijelog Leaflet okvira */
+    .sleigh-custom-marker {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+
+    .sleigh-custom-marker::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+    }
+
+    .sleigh-img-icon {
+      width: 50px;
+      height: 32px;
+      display: block;
+      object-fit: contain;
+      filter:
+        contrast(1.08)
+        saturate(1.15)
+        drop-shadow(0 0 1.5px rgba(255, 248, 235, 0.95))
+        drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+      cursor: pointer;
+      transform-origin: center bottom;
+      transition: transform 0.2s ease;
+    }
+
+    .sleigh-img-icon:hover {
+      transform: scale(1.1);
+    }
+
+    .house-img-icon {
+      width: 39px;
+      height: 42px;
+      display: block;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.42));
+      cursor: pointer;
+      transform-origin: center bottom;
+      transition: transform 0.2s ease;
+    }
+
+    .house-img-icon:hover {
+      transform: scale(1.1);
+    }
+
+    .home-marker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--moss);
+      border: 2px solid #faf1df;
+      font-size: 15px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .leaflet-popup-content-wrapper {
+      background: var(--paper-fallback);
+      background-image: url('papir.jpg');
+      background-size: cover;
+      color: var(--ink);
+      border: 2px solid var(--paper-border);
+      border-radius: 12px;
+      font-family: 'Nunito', sans-serif;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    }
+
+    .leaflet-popup-tip {
+      background: var(--paper-fallback);
+    }
+
+    .popup-img {
+      display: block;
+      width: 100%;
+      max-width: 210px;
+      border-radius: 8px;
+      margin-top: 8px;
+      border: 1px solid var(--paper-border);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 560px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-box {
+      background: rgba(220, 195, 155, 0.22);
+      border: 1px solid rgba(191, 167, 122, 0.6);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      letter-spacing: 0.05em;
+      font-weight: 800;
+    }
+
+    .stat-value {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #1e3323;
+      margin-top: 2px;
+    }
+
+    .boost-row {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    .boost-buttons-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .boost-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, var(--berry), var(--berry-dark));
+      color: #fdf6e9;
+      border: 1.5px solid #d4a359;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(126, 33, 36, 0.3);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .boost-btn.btn-coffee {
+      background: linear-gradient(135deg, #443122, #2d2015);
+      border-color: #c29b63;
+      box-shadow: 0 4px 14px rgba(45, 32, 21, 0.3);
+    }
+
+    .boost-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .boost-btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-icon {
+      height: 22px;
+      width: auto;
+      display: block;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+    }
+
+    /* Mrkva je 1.5x veća (33px) uz očuvanu visinu gumba */
+    .btn-icon.carrot-icon {
+      height: 33px;
+      margin: -5px 0;
+    }
+
+    .boost-reply {
+      min-height: 22px;
+      font-size: 0.92rem;
+      color: var(--berry);
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .section-heading {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: #1e3323;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .entries-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .entry {
+      background: rgba(220, 195, 155, 0.18);
+      border: 1px solid rgba(191, 167, 122, 0.5);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .entry.today {
+      background: rgba(255, 248, 235, 0.55);
+      border: 2px solid var(--gold);
+      box-shadow: 0 4px 14px rgba(179, 130, 43, 0.18);
+    }
+
+    .entry.arrived {
+      background: rgba(240, 248, 241, 0.65);
+      border: 2px solid var(--moss);
+    }
+
+    .entry-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .entry-date {
+      font-weight: 800;
+      font-size: 0.94rem;
+      color: var(--berry);
+    }
+
+    .entry-loc {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #1e3323;
+      background: rgba(51, 78, 58, 0.12);
+      border: 1px solid rgba(51, 78, 58, 0.25);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .entry-text {
+      font-size: 0.97rem;
+      color: var(--ink);
+    }
+
+    /* Dinamični grid do 4 slike ispod svakog statusa */
+    .photo-grid {
+      margin-top: 14px;
+    }
+
+    .photo-grid:empty {
+      display: none;
+    }
+
+    .photo-tile {
+      background: #fffdf8;
+      padding: 5px;
+      border: 1px solid #d6c5a3;
+      border-radius: 10px;
+      box-shadow: 0 3px 10px rgba(43, 32, 22, 0.14);
+      cursor: zoom-in;
+      overflow: hidden;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .photo-tile:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(43, 32, 22, 0.22);
+    }
+
+    .photo-tile img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 230px;
+      object-fit: cover;
+      border-radius: 6px;
+    }
+
+    .photo-tile.is-tiny img {
+      width: auto;
+      max-width: 100%;
+      max-height: 170px;
+      margin: 0 auto;
+      object-fit: contain;
+    }
+
+    .photo-grid[data-count="1"] {
+      display: flex;
+      justify-content: center;
+    }
+
+    .photo-grid[data-count="1"] .photo-tile {
+      width: 100%;
+      max-width: 360px;
+    }
+
+    .photo-grid[data-count="1"] .photo-tile img {
+      max-height: 320px;
+      object-fit: contain;
+    }
+
+    .photo-grid[data-count="2"] {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      align-items: start;
+    }
+
+    .photo-grid[data-count="2"] .photo-tile img {
+      max-height: 220px;
+    }
+
+    .photo-grid[data-count="3"] {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .photo-grid[data-count="3"].first-portrait .photo-tile:first-child {
+      grid-row: span 2;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .photo-grid[data-count="3"].first-portrait .photo-tile:first-child img {
+      height: 100%;
+      max-height: 350px;
+    }
+
+    .photo-grid[data-count="3"].first-portrait .photo-tile:not(:first-child) img {
+      height: 165px;
+    }
+
+    .photo-grid[data-count="3"]:not(.first-portrait) .photo-tile:first-child {
+      grid-column: span 2;
+    }
+
+    .photo-grid[data-count="3"]:not(.first-portrait) .photo-tile:first-child img {
+      max-height: 230px;
+    }
+
+    .photo-grid[data-count="3"]:not(.first-portrait) .photo-tile:not(:first-child) img {
+      height: 165px;
+    }
+
+    .photo-grid[data-count="4"] {
+      display: block;
+      columns: 2;
+      column-gap: 10px;
+    }
+
+    .photo-grid[data-count="4"] .photo-tile {
+      display: inline-block;
+      width: 100%;
+      margin-bottom: 10px;
+      -webkit-column-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .photo-grid[data-count="4"] .photo-tile img {
+      max-height: 240px;
+    }
+
+    /* Lightbox za pregled slike u punoj veličini */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: rgba(15, 22, 17, 0.88);
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox-inner {
+      position: relative;
+      max-width: 94vw;
+      max-height: 88vh;
+      background: #fffdf8;
+      padding: 8px;
+      border-radius: 12px;
+      border: 2px solid var(--paper-border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .lightbox-inner img {
+      display: block;
+      max-width: calc(94vw - 20px);
+      max-height: calc(88vh - 20px);
+      width: auto;
+      height: auto;
+      border-radius: 8px;
+      object-fit: contain;
+    }
+
+    .lightbox-close,
+    .lightbox-nav {
+      position: absolute;
+      background: var(--paper-fallback);
+      color: var(--ink);
+      border: 2px solid var(--paper-border);
+      border-radius: 999px;
+      width: 36px;
+      height: 36px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .lightbox-close {
+      top: -14px;
+      right: -14px;
+    }
+
+    .lightbox-nav {
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .lightbox-prev {
+      left: -14px;
+    }
+
+    .lightbox-next {
+      right: -14px;
+    }
+
+    .lightbox-nav[hidden] {
+      display: none;
+    }
+
+    .sketch-frame {
+      position: relative;
+      margin: 18px auto 4px;
+      max-width: 310px;
+      background: #fffdf8;
+      padding: 10px 10px 14px;
+      border: 1px solid #d6c5a3;
+      border-radius: 6px;
+      box-shadow: 0 6px 14px rgba(43, 32, 22, 0.16);
+      transform: rotate(-1deg);
+    }
+
+    .sketch-frame::before {
+      content: '';
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      transform: translateX(-50%) rotate(2deg);
+      width: 76px;
+      height: 18px;
+      background: rgba(179, 130, 43, 0.45);
+      border-left: 2px dotted rgba(255, 255, 255, 0.6);
+      border-right: 2px dotted rgba(255, 255, 255, 0.6);
+    }
+
+    .sketch-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+    }
+
+    .sketch-caption {
+      text-align: center;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: 0.95rem;
+      color: var(--ink-soft);
+      margin-top: 6px;
+    }
+
+    .test-banner {
+      background: var(--berry);
+      color: #fff;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid #fde5a7;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #f4ecdc;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+      margin-top: 4px;
+    }
+
+    /* Diskretan gumb za glazbu u donjem desnom kutu */
+    .music-btn {
+      position: fixed;
+      right: 14px;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      z-index: 50;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(244, 236, 220, 0.94);
+      color: #1e3323;
+      border: 2px solid var(--paper-border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(9, 18, 12, 0.45);
+      backdrop-filter: blur(4px);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .music-btn:hover {
+      background: #fff9ed;
+    }
+
+    .music-btn:active {
+      transform: scale(0.95);
+    }
+
+    .music-btn.is-playing {
+      border-color: var(--gold);
+      color: var(--berry);
+    }
+
+    .music-btn.needs-tap {
+      animation: gentlePulse 2s ease-in-out infinite;
+    }
+
+    @keyframes gentlePulse {
+      0%, 100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.04);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="whiteFadeOverlay" aria-hidden="true"></div>
+
+  <div id="introSealScreen" role="button" tabindex="0" aria-label="Otvori pošiljku Sv. Nikole">
+    <div class="seal-card">
+      <div class="seal-kicker">Službena dostava · 6. prosinca</div>
+      <div class="seal-title">Specijalna pošiljka <span>za Emu</span></div>
+      <button id="openSealBtn" class="wax-stamp-btn" type="button" aria-label="Slomi voštani pečat">
+        <span class="wax-stamp-letter">E</span>
+      </button>
+      <div class="seal-hint">Dodirni voštani pečat za otvaranje</div>
+    </div>
+  </div>
+
+  <canvas id="snowCanvas"></canvas>
+
+  <audio id="bgMusic" preload="auto" loop playsinline></audio>
+  <button id="musicToggleBtn" class="music-btn" type="button">🎵 Uključi glazbu</button>
+
+  <div id="photoLightbox" class="lightbox" aria-hidden="true">
+    <div class="lightbox-inner">
+      <button id="lightboxClose" class="lightbox-close" type="button" aria-label="Zatvori sliku">✕</button>
+      <button id="lightboxPrev" class="lightbox-nav lightbox-prev" type="button" aria-label="Prethodna slika">‹</button>
+      <img id="lightboxImg" src="" alt="Uvećana slika s puta" />
+      <button id="lightboxNext" class="lightbox-nav lightbox-next" type="button" aria-label="Sljedeća slika">›</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div id="testBanner" class="test-banner" style="display: none;"></div>
+
+    <!-- TAJNI ADMIN PANEL (prikazuje se samo kad otvoriš link s ?admin=1) -->
+    <section id="adminPanel" class="card admin-card" style="display: none;">
+      <div class="admin-header">
+        <div class="admin-title">🛠️ Admin upravljanje (samo za tebe)</div>
+        <button id="adminSetupToggle" class="admin-btn-secondary" type="button">Postavke GitHuba</button>
+      </div>
+      <div id="adminSummary" class="admin-summary">Učitavanje statusa...</div>
+      <div class="admin-actions">
+        <button id="adminNextBtn" class="admin-btn-primary" type="button">➡️ Prebaci na sljedeći status (+1)</button>
+        <button id="adminUndoBtn" class="admin-btn-secondary" type="button">↩️ Vrati zadnji pomak</button>
+      </div>
+      <div id="adminMsg" class="admin-msg"></div>
+
+      <div id="adminSetupBox" class="admin-setup" hidden>
+        <div class="admin-field-row">
+          <input id="ghOwner" class="admin-input" type="text" placeholder="GitHub korisnik (npr. marko)" />
+          <input id="ghRepo" class="admin-input" type="text" placeholder="Naziv repozitorija (npr. nikola)" />
+        </div>
+        <input id="ghToken" class="admin-input" type="password" placeholder="GitHub Fine-grained Token (sprema se samo na ovaj uređaj)" />
+        <button id="ghSaveBtn" class="admin-btn-secondary" type="button">Spremi GitHub spoj</button>
+      </div>
+    </section>
+
+    <!-- UVOD -->
+    <header class="card">
+      <div class="wax-seal">🕯️ Službeni protokol Sv. Nikole</div>
+      <h1>Specijalna pošiljka Sv. Nikole <span>za Emu</span></h1>
+      <p class="intro-text">
+        Draga Ema, sretan ti Sveti Nikola! Provjerio sam svoju Zlatnu knjigu i odmah vidio da si ove godine zaslužila čistu peticu i nešto posebno. Krampus ovaj put uopće nije morao na teren jer si bila predobra. Nastao je samo jedan mali logistički problem, a to je da je poklon malo teži i prevelik da bi stao u običnu čizmicu na prozoru. Zbog velike gužve u prosincu i tog logističkog izazova, posudio sam par vilenjaka od Djeda Mraza kao privremenu radnu snagu, a tebi je u čizmicu sletio ovaj tajni link za praćenje pošiljke uživo!
+      </p>
+    </header>
+
+    <!-- STATUS I TVOJA KARTA -->
+    <section class="card">
+      <div class="status-header">
+        <div>
+          <div class="status-title">Trenutna lokacija saonica</div>
+          <div id="currentLocation" class="status-location">Priprema za polazak...</div>
+        </div>
+        <div id="percentPill" class="percent-pill">0 %</div>
+      </div>
+
+      <div class="progress-wrap">
+        <div id="progressBar" class="progress-bar"></div>
+        <div id="sleighBarIcon" class="sleigh-bar-icon" style="left: 42px;">
+          <img src="saonice.png" class="sleigh-bar-img" alt="Saonice" onerror="this.outerHTML='🛷'" />
+        </div>
+      </div>
+
+      <div class="map-controls">
+        <button id="zoomSleighBtn" class="map-btn">🛷 Zumiraj na saonice</button>
+        <button id="zoomRouteBtn" class="map-btn">🛣️ Prikaži cijeli put</button>
+      </div>
+
+      <div id="map"></div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Preostalo do Osijeka</div>
+          <div id="statKm" class="stat-value">2.350 km</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Prijevozno sredstvo</div>
+          <div id="statTransport" class="stat-value">Saonice i sobovi</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Status paketa</div>
+          <div id="statMood" class="stat-value">Spremno</div>
+        </div>
+      </div>
+
+      <div class="boost-row">
+        <div class="boost-buttons-wrap">
+          <button id="boostCarrotBtn" class="boost-btn">
+            <img src="mrkva.png" class="btn-icon carrot-icon" alt="Mrkva" onerror="this.style.display='none'" />
+            Pošalji mrkvu sobovima
+          </button>
+          <button id="boostCoffeeBtn" class="boost-btn btn-coffee">
+            <img src="kava.png" class="btn-icon" alt="Kava" onerror="this.style.display='none'" />
+            Pošalji toplu kavu vilenjacima
+          </button>
+        </div>
+        <div id="boostReply" class="boost-reply"></div>
+      </div>
+    </section>
+
+    <!-- DNEVNIK PUTOVANJA -->
+    <section class="card">
+      <h2 class="section-heading">📜 Dnevnik i crteži vilenjaka</h2>
+      <div id="entriesList" class="entries-list"></div>
+    </section>
+
+    <div class="footer-note">
+      Svaki dan stiže nova lokacija i novi zapis s terena.
+    </div>
+  </div>
+
+  <script>
+    const OSIJEK_COORDS = [45.8, 67.1];
+
+    // Svaki dan automatski traži do 4 slike: slike/dan1-1.jpg ... slike/dan16-4.jpg
+    // Po želji možeš za pojedini dan u polje `slike: []` upisati druga imena ili .png datoteke.
+    const DANI = [
+      {
+        datum: '2026-12-06',
+        prikazDatuma: '6. prosinca',
+        lokacija: 'Andaluzija, Španjolska',
+        coords: [9.5, 73.7],
+        ruta: [[9.5, 73.7]],
+        postotak: 6,
+        km: '2.350 km',
+        prijevoz: 'Sortiranje i vaga',
+        status: 'Strogo povjerljivo',
+        tekst: 'Specijalni odbor Sv. Nikole u Španjolskoj zapakirao je pošiljku i lupio pečat "STROGO POVJERLJIVO". Čim su paket stavili na vagu, postalo je jasno da ovo nije obična čokolada iz dućana, pa su hitno pozvali iskusne vilenjake dostavljače od Djeda Mraza jer ovaj teren ipak nije za amatere.',
+        slika: '',
+        opisSlike: 'Skica vilenjaka: prvo pakiranje u Španjolskoj',
+        slike: []
+      },
+      {
+        datum: '2026-12-07',
+        prikazDatuma: '7. prosinca',
+        lokacija: 'Andaluzija, Španjolska',
+        coords: [9.5, 73.7],
+        ruta: [[9.5, 73.7]],
+        postotak: 12,
+        km: '2.350 km',
+        prijevoz: 'Saonice na suhom (+15 °C)',
+        status: 'Podmazivanje skija',
+        tekst: 'Plan je bio krenuti u zoru, ali su španjolski pomagači odmahnuli rukom i otišli na siestu čim su čuli za saonice na plus 15 stupnjeva. Kad su vilenjaci shvatili da bez Djeda Mraza saonice uopće ne lete nego moraju po cesti, zavirili su u kuhinju, uzeli bocu maslinovog ulja i dobro namazali drvene skije da ne zapnu za topli asfalt.',
+        slika: '',
+        opisSlike: '',
+        slike: []
+      },
+      {
+        datum: '2026-12-08',
+        prikazDatuma: '8. prosinca',
+        lokacija: 'Sjeveroistočna Španjolska',
+        coords: [15.4, 66.3],
+        ruta: [[10.2, 71.4], [10.7, 69.9], [10.9, 68.7], [11.2, 67.7], [11.7, 67], [12.3, 66.4], [13.1, 66.2], [14.3, 66.1], [15.4, 66.3]],
+        postotak: 19,
+        km: '1.850 km',
+        prijevoz: 'Saonice po asfaltu',
+        status: 'Krenuli na put!',
+        tekst: 'Krenulo se! Maslinovo ulje drži, iako iza saonica cijelim putem miriši kao da netko sprema ručak na tavici. Sobovi su malo zbunjeni jer umjesto po oblacima moraju kasati uz rub ceste, ali drže dobar tempo prema francuskoj granici.',
+        slika: '',
+        opisSlike: '',
+        slike: []
+      },
+      {
+        datum: '2026-12-09',
+        prikazDatuma: '9. prosinca',
+        lokacija: 'Južna Francuska',
+        coords: [23.2, 64.6],
+        ruta: [[16.7, 66.2], [17.9, 66.3], [19, 66], [19.9, 65.8], [21, 66], [21.9, 65.7], [22.8, 65.1], [23.2, 64.6]],
+        postotak: 27,
+        km: '1.490 km',
+        prijevoz: 'Saonice i sobovi (cestom)',
+        status: 'Prošli carinu',
+        tekst: 'Ulazak u Francusku prošao je uz podignute obrve na granici. Carinici nikako nisu mogli shvatiti zašto se dva vilenjaka po suhom asfaltu voze u drvenim saonicama, a skije im sumnjivo mirišu na maslinovo ulje. Prvo su mislili da je neka skrivena kamera ili šverc sira, ali čim su vidjeli službeni potpis Sv. Nikole, digli su rampu i zaželjeli sretan put.',
+        slika: '',
+        opisSlike: '',
+        slike: []
+      },
+      {
+        datum: '2026-12-10',
+        prikazDatuma: '10. prosinca',
+        lokacija: 'Okolica Lyona, Francuska',
+        coords: [27.1, 62.4],
+        ruta: [[24, 63.8], [24.7, 63.2], [25.5, 62.8], [26.3, 62.5], [27.1, 62.4]],
+        postotak: 35,
+        km: '1.240 km',
+        prijevoz: 'Saonice (na benzinskoj)',
+        status: 'Voda, sijeno i kobasice',
+        tekst: 'Malo zadržavanje kod Lyona. Stali su na benzinskoj postaji gdje je prodavač skoro pao sa stolca kad su umjesto dizela zatražili kantu vode i malo sijena za sobove. Dok su sobovi doručkovali kraj kompresora za gume, vilenjacima su iz susjednog dvorišta zamirisale domaće sušene kobasice, pa ih je gazda pozvao na kratku degustaciju. Paket je za to vrijeme bio uredno vezan na suvozačevom mjestu.',
+        slika: '',
+        opisSlike: '',
+        slike: []
+      },
+      {
+        datum: '2026-12-11',
+        prikazDatuma: '11. prosinca',
+        lokacija: 'Švicarske Alpe',
+        coords: [30.5, 62],
+        ruta: [[28.4, 62.2], [29.2, 62.1], [29.9, 61.9], [30.5, 62]],
+        postotak: 44,
+        km: '1.030 km',
+        prijevoz: 'Saonice (napokon snijeg!)',
+        status: 'Svi odahnuli',
+        tekst: 'Napokon snijeg! Nakon pet dana struganja po golom asfaltu, vilenjaci su u Švicarskoj došli na svoje. Skije napokon klize tiho i glatko kako treba umjesto da škripe po cesti, sobovi su odmah živnuli, a cijela ekipa je odahnula jer se više nitko ne okreće za njima kao da su pali s Marsa.',
+        slika: '',
+        opisSlike: '',
+        slike: []
+      },
+      {
+        datum: '2026-12-12',
+        prikazDatuma: '12. prosinca',
+        lokacija: 'Vrh Alpa, Švicarska',
+        coords: [32.8, 62.1],
+        ruta: [[31.1, 62.1], [31.5, 62.1], [32.3, 62.1], [32.8, 62.1]],
+        postotak: 52,
+        km: '870 km',
+        prijevoz: 'Saonice i sobovi',
+        status: 'Uživaju na minusu',
+        tekst: 'Prelazak preko samog vrha Alpa ide kao podmazan, ovaj put bez kuhinjskog ulja. Vani je pravi minus i hladan vjetar, ali to nikome ne smeta. Dapače, Sv. Nikola je još pri polasku napomenuo vilenjacima da ova pošiljka baš voli zimu i niske temperature.',
+        slika: '',
+        opisSlike: '',
+        slike: []
+      },
+      {
+        datum: '2026-12-13',
+        prikazDatuma: '13. prosinca',
+        lokacija: 'Innsbruck, Austrija',
+        coords: [37.4, 62.2],
+        ruta: [[33.6, 62.3], [34.5, 62.3], [35, 62.1], [35.8, 62.1], [36.7, 62.1], [37.4, 62.2]],
+        postotak: 60,
+        km: '690 km',
+        prijevoz: 'Saonice (spust nizbrdo)',
+        status: 'Božićni hitovi na radiju',
+        tekst: 'Spust s Alpa prema Austriji! Više od pola puta je iza njih, saonice same klize nizbrdo po svježem snijegu, a vilenjaci su na prijenosnom radiju pojačali božićne hitove i pjevaju dok se paket bezbrižno ljuljuška pod dekom.',
+        slika: '',
+        opisSlike: '',
+        slike: []
+      },
+      {
+        datum: '2026-12-14',
+        prikazDatuma: '14. prosinca',
+        lokacija: 'Istočna Austrija',
+        coords: [40.5, 63.3],
+        ruta: [[38.3, 62.5], [39, 62.7], [39.9, 62.8], [40.5, 63.3]],
+        postotak: 68,
+        km: '510 km',
+        prijevoz: 'Saonice (pauza za čaj)',
+        status: 'Sve nestrpljiviji',
+        tekst: 'Snijeg se prema istoku već polako topi i opet izviruje sivi asfalt, pa su stali na zadnji topli čaj s cimetom dok su još u zimskom ugođaju. Sobovi su dobili duplu porciju mrkve za snagu, a kutija u stražnjem dijelu saonica već lagano cupka od nestrpljenja i jedva čeka upoznati Emu.',
+        slika: '',
+        opisSlike: '',
+        slike: []
+      },
+      {
+        datum: '2026-12-15',
+        prikazDatuma: '15. prosinca',
+        lokacija: 'Maribor, Slovenija',
+        coords: [40.6, 64.6],
+        ruta: [[40.7, 64.1], [40.6, 64.6]],
+        postotak: 76,
+        km: '340 km',
+        prijevoz: 'Saonice opet na asfaltu',
+        status: 'Nema stajanja!',
+        tekst: 'Evo nas u susjedstvu! Snijega više nema ni za lijek, pa su skije u Mariboru opet počele cviliti po cesti. Ipak, toliko su već blizu da su vilenjaci stisnuli zube i odlučili da od sad više nema stajanja ni za piš-pauzu.',
+        slika: '',
+        opisSlike: '',
+        slike: []
+      },
+      {
+        datum: '2026-12-16',
+        prikazDatuma: '16. prosinca',
+        lokacija: 'Ptuj, prema granici',
+        coords: [40.8, 65.8],
+        ruta: [[40.4, 65.4], [40.8, 65.8]],
+        postotak: 82,
+        km: '260 km',
+        prijevoz: 'Saonice (turbo mod)',
+        status: 'Pred vratima HR',
+        tekst: 'Prolaze kraj Ptuja punim gasom dok se od suhe ceste iza skija već diže lagani dim. Ono španjolsko maslinovo ulje odavno je isparilo, ali vilenjaci ne puštaju uzde i jure ravno prema hrvatskoj granici.',
+        slika: '',
+        opisSlike: '',
+        slike: []
+      },
+      {
+        datum: '2026-12-17',
+        prikazDatuma: '17. prosinca',
+        lokacija: 'Zagreb, Hrvatska',
+        coords: [42.1, 66.4],
+        ruta: [[41.4, 66.2], [42.1, 66.4]],
+        postotak: 88,
+        km: '210 km',
+        prijevoz: 'VIP gradska vožnja',
+        status: 'Ušlo u Hrvatsku!',
+        tekst: 'Napokon u Hrvatskoj! Na naplatnim kućicama pred Zagrebom nastala je totalna pomutnja jer blagajnica nije znala u koju kategoriju naplatiti drvene saonice bez tablica i četiri soba. Kroz grad su zatim pažljivo izbjegavali tramvajske tračnice da im ne zapnu skije i probijali se kroz adventsku gužvu, ali sve je prošlo bez ogrebotine.',
+        slika: '',
+        opisSlike: '',
+        slike: []
+      },
+      {
+        datum: '2026-12-18',
+        prikazDatuma: '18. prosinca',
+        lokacija: 'Slavonski Brod, Hrvatska',
+        coords: [43.5, 66.8],
+        ruta: [[42.8, 66.7], [43.5, 66.8]],
+        postotak: 92,
+        km: '85 km',
+        prijevoz: 'Saonice (zadnja dionica)',
+        status: 'Dosta im je jahanja',
+        tekst: 'Krenulo se ravno kroz Slavoniju! Vilenjacima i sobovima je već stvarno dosta tolikog jahanja, gledanja u papirnatu kartu i žvakanja suhih keksa usput, pa su pojačali tempo i odbrojavaju zadnje kilometre prema istoku.',
+        slika: '',
+        opisSlike: '',
+        slike: []
+      },
+      {
+        datum: '2026-12-19',
+        prikazDatuma: '19. prosinca',
+        lokacija: 'Đakovo, Slavonija',
+        coords: [45, 67.3],
+        ruta: [[44, 67], [44.5, 67], [45, 67.3]],
+        postotak: 95,
+        km: '35 km',
+        prijevoz: 'Saonice u blatu i magli',
+        status: 'Kulturološki šok',
+        tekst: 'Ulazak u slavonsku ravnicu! Mali kulturološki šok za ekipu iz Laponije: umjesto borova i škriputavog snijega, dočekali su ih gusta magla, malo blata na skijama i miris svježih čvaraka iz svakog drugog dvorišta. Ipak, kažu da im se ovaj kraj zapravo jako sviđa.',
+        slika: '',
+        opisSlike: '',
+        slike: []
+      },
+      {
+        datum: '2026-12-20',
+        prikazDatuma: '20. prosinca',
+        lokacija: 'Osijek, Hrvatska',
+        coords: [45.8, 67.1],
+        ruta: [[45.5, 67.3], [45.8, 67.1]],
+        postotak: 98,
+        km: '1 km',
+        prijevoz: 'Terenski agent u Osijeku',
+        status: 'Sarma i primopredaja',
+        tekst: 'Zadnji kilometri bili su toliko naporni da su putem obavezno morali zastati u Čepinu na sarmi da vrate dušu na mjesto. Puni energije potom su ušli u Osijek, predali kutiju tvojem lokalnom terenskom agentu, pokupili putni trošak za povratak kući i nestali u magli.',
+        slika: '',
+        opisSlike: '',
+        slike: []
+      },
+      {
+        datum: '2026-12-21',
+        prikazDatuma: '21. prosinca · Misija ispunjena!',
+        lokacija: 'Osijek, kod Eme',
+        coords: [45.8, 67.1],
+        ruta: [[45.8, 67.1]],
+        postotak: 100,
+        km: '0 km',
+        prijevoz: 'Dostavljeno!',
+        status: 'Stiglo!',
+        tekst: 'MISIJA ISPUNJENA! Završno izvješće logističkog odjela Sv. Nikole: pošiljka je sretno preživjela i vrući asfalt, i alpski snijeg, i slavonsko blato te napokon stigla do tebe! Sad brzo pronađi kutiju i provjeri što je to putovalo preko pola Europe za tebe!',
+        slika: '',
+        opisSlike: '',
+        slike: []
+      }
+    ];
+
+    const DODATNE_TOCKE = [];
+
+    const MRKVA_PORUKE = [
+      'Sobovi su smazali mrkvu u sekundi! Kopita su im već umorna od ceste, ali sad bar opet imaju volje.',
+      'Glavni sob zadovoljno kima rogovima. Kaže da mu je ovo sjelo bolje od ijednog suhog sijena uz put.',
+      'Hvala, Ema! Zvončići na ormi odmah su zazvonili malo veselije i ekipa je ubacila u višu brzinu.',
+      'Mljac! Najmlađi sob pokušava uloviti još koju mrvicu s drvene daske prije nego krenu dalje.',
+      'Sobovi javljaju da si im službeno postala najdraža osoba na cijelom ovom putovanju.',
+      'Kopita lupkaju po cesti malo lakše kad je trbuh pun. Još ovakvih mrkvi i prestići će i poštara!',
+      'Rudolf je na trenutak stao da provjeri ima li još koja u rezervi, pa ipak poslušno povukao uzde.',
+      'Kažu iz prvog reda u zaprezi da se nakon ovakve užine lakše podnosi i hladan vjetar i duga cesta.',
+      'Sobovi su podigli uši čim je zamirisala svježa mrkva. Čak je i najlijeniji među njima napokon potrčao.',
+      'Stari sob s kraja reda tiho frkće od zadovoljstva. Veli da u bajkama rijetko tko misli na gablec za zapregu.',
+      'Ova mrkva je napravila čudo! Nema više gunđanja da im je daleko i da ih bole leđa.',
+      'Sobovi ti šalju veliki pozdrav i mašu repovima. Kažu da im do Osijeka sad ništa nije teško.',
+      'Hrskanje se čulo sve do stražnjeg dijela saonica, pa su i vilenjaci ljubomorno provirili van.',
+      'Glavni sob kaže da mu se od ove mrkve i nos malo jače zacrvenio. Taman da bolje vide put u sumrak!',
+      'Ekipa iz zaprege javlja da ih je ova mrkva spasila da ne zaspu usred ravnog dijela ceste.',
+      'Sobovi su dobili novu snagu! Zvonce pod vratom sad zvuči kao da su tek krenuli, a ne kao da vuku danima.',
+      'Kaže zaprega da bi najradije stali kod tebe na još jednu rundu, ali čuvaju snagu za zadnje kilometre.',
+      'Sobovi su složni da ovakve mrkve ne rastu ni na Sjevernom polu! Odmah grabe dalje.',
+      'Malo po malo, mrkva po mrkva, i saonice opet klize naprijed bez ijednog prigovora.',
+      'Sobovi su pojeli i dvadesetu mrkvu! Sad već ozbiljno razmišljaju da se trajno presele u Slavoniju.'
+    ];
+
+    const KAVA_PORUKE = [
+      'Vilenjaci su eksirali kavu i odmah živnuli! Kažu da sad čak i ona stara papirnata karta ima više smisla.',
+      'Topla šalica sjela je u promrzle ruke kao spas. Vozač više ne zijeva, a suvozač je napokon ostavio suhe kekse.',
+      'Vilenjaci mašu iz saonica: "Hvala, Ema, bez ove kave bismo zadrijemali već na idućem zavoju!"',
+      'Jedan gutljaj i oči su im opet širom otvorene. Sad barem vide kamo pokazuje onaj stari mjedeni kompas.',
+      'Suvozač je napokon prestao okretati kartu naopako! Kava je očito odradila svoje.',
+      'Vruća kava je stigla u pravi čas! Vilenjaci kažu da su za ovakvu podršku spremni i gurati saonice ako zapnu.',
+      'Miris kave probudio je i dežurnog vilenjaka na stražnjem sjedištu. Odmah je provjerio je li paket čvrsto vezan.',
+      'Kažu vilenjaci da im je ova šalica ugrijala i vunene rukavice i prste do kraja smjene.',
+      'Glavni navigator gleda u džepni sat i kima glavom. Uz ovakvu kavu možda čak i stignu prije mraka!',
+      'Vilenjaci podižu šalicu u zrak za Emu! Vele da ni kod Djeda Mraza u radionici ne kuhaju ovako dobru.',
+      'Nestala je sva pospanost iz ekipe. Sad se čak i prepiru tko će idući držati uzde.',
+      'Suvozač je ubacio novu svijeću u fenjer i srknuo zadnji gutljaj. Kaže da su spremni i za noćnu vožnju.',
+      'Kratko grijanje ruku uz šalicu kave i idemo dalje. Vilenjaci poručuju da ti ovo nikad neće zaboraviti!',
+      'Otkad su popili kavu, više se ne žale na tvrdu klupu u saonicama. Samo pjevaju i gledaju naprijed.',
+      'Mali vilenjak s kapuljačom kaže da mu je ova kava vratila vjeru u čuda, i u to da neće zalutati.',
+      'Ekipa je opet u formi! Čak su prestali nagađati gdje su i napokon uzeli povećalo za kartu.',
+      'Vilenjaci zahvaljuju na kofeinu! Bez tebe bi vjerojatno već triput pitali lokalne ptice za smjer.',
+      'Još jedna šalica nestala je brže nego medenjaci u radionici. Svi su budni i drže oko na tvojem paketu.',
+      'Topla kava, hladan zrak i dobra volja. Vilenjaci kažu da im je ovo najdraži odmor bez stajanja.',
+      'Nakon dvadesete kave vilenjaci su toliko budni da bi mogli pješice nositi paket do Osijeka!'
+    ];
+
+    function getLocalYMD(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatirajHRDatum(ymd) {
+      const mjeseci = [
+        'siječnja', 'veljače', 'ožujka', 'travnja', 'svibnja', 'lipnja',
+        'srpnja', 'kolovoza', 'rujna', 'listopada', 'studenoga', 'prosinca'
+      ];
+      const parts = ymd.split('-').map(Number);
+      return `${parts[2]}. ${mjeseci[parts[1] - 1]}`;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const urlTestParam = params.get('dan');
+    const imaUrlTest = Boolean(urlTestParam && /^\d{4}-\d{2}-\d{2}$/.test(urlTestParam));
+    const aktivniTestDatum = imaUrlTest ? urlTestParam : (TEST_DATUM || null);
+    const isTestMode = Boolean(aktivniTestDatum);
+    const isAdminMode = params.get('admin') === '1';
+    const danasYMD = aktivniTestDatum ? aktivniTestDatum : getLocalYMD(new Date());
+    const stvarniDanasYMD = getLocalYMD(new Date());
+
+    if (isTestMode) {
+      const banner = document.getElementById('testBanner');
+      banner.style.display = 'block';
+      banner.textContent = `TEST MOD AKTIVAN (${danasYMD}) - Prije objave za Emu vrati TEST_DATUM na null!`;
+    }
+
+    // Glazba i uvodni pečat s 8-sekundnim snježnim fade-inom
+    const bgMusic = document.getElementById('bgMusic');
+    const musicBtn = document.getElementById('musicToggleBtn');
+    const introSealScreen = document.getElementById('introSealScreen');
+    const whiteFadeOverlay = document.getElementById('whiteFadeOverlay');
+    bgMusic.src = GLAZBA_DATOTEKA;
+    bgMusic.volume = 0.28;
+    bgMusic.loop = true;
+
+    let musicPausedByUser = false;
+    let sealOpened = false;
+
+    function updateMusicUI(isPlaying, needsTap) {
+      if (isPlaying) {
+        musicBtn.textContent = '🔊 Glazba svira';
+        musicBtn.classList.add('is-playing');
+        musicBtn.classList.remove('needs-tap');
+        musicBtn.setAttribute('aria-label', 'Pauziraj blagdansku glazbu');
+      } else {
+        musicBtn.textContent = needsTap ? '🎵 Uključi glazbu' : '🔇 Glazba pauzirana';
+        musicBtn.classList.remove('is-playing');
+        musicBtn.classList.toggle('needs-tap', Boolean(needsTap));
+        musicBtn.setAttribute('aria-label', 'Pokreni blagdansku glazbu');
+      }
+    }
+
+    function tryStartMusic(fromUserGesture) {
+      if (musicPausedByUser && !fromUserGesture) return;
+      const playPromise = bgMusic.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            updateMusicUI(true, false);
+          })
+          .catch(() => {
+            updateMusicUI(false, true);
+          });
+      }
+    }
+
+    function openSealedLetter() {
+      if (sealOpened) return;
+      sealOpened = true;
+      tryStartMusic(true);
+      introSealScreen.classList.add('is-opening');
+      whiteFadeOverlay.classList.add('is-fading');
+    }
+
+    if (isAdminMode) {
+      sealOpened = true;
+      introSealScreen.style.display = 'none';
+      whiteFadeOverlay.style.display = 'none';
+    } else {
+      introSealScreen.addEventListener('click', openSealedLetter);
+      introSealScreen.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openSealedLetter();
+        }
+      });
+    }
+
+    musicBtn.addEventListener('click', () => {
+      if (bgMusic.paused) {
+        musicPausedByUser = false;
+        tryStartMusic(true);
+      } else {
+        musicPausedByUser = true;
+        bgMusic.pause();
+        updateMusicUI(false, false);
+      }
+    });
+
+    // Globalni podaci za mapu, dane i remote status.json
+    let remotePomaknutiDatumi = {};
+    let mapMetrics = null;
+    let leafletMap = null;
+    let appInitialized = false;
+    let aktivniDani = [];
+    let otkljucani = [];
+    let trenutniDan = null;
+
+    function izracunajDane() {
+      aktivniDani = DANI.map((d, idx) => ({ ...d, korak: idx + 1 }));
+
+      const spojeniPomaci = { ...POMAKNUTI_DATUMI, ...remotePomaknutiDatumi };
+
+      Object.entries(spojeniPomaci).forEach(([korakStr, noviDatum]) => {
+        const idx = Number(korakStr) - 1;
+        if (idx >= 0 && idx < aktivniDani.length && noviDatum && /^\d{4}-\d{2}-\d{2}$/.test(noviDatum)) {
+          aktivniDani[idx].datum = noviDatum;
+        }
+      });
+
+      if (PAKET_STIGAO_DATUM && /^\d{4}-\d{2}-\d{2}$/.test(PAKET_STIGAO_DATUM)) {
+        const zadnjiIdx = aktivniDani.length - 1;
+        if (!spojeniPomaci[zadnjiIdx + 1]) {
+          aktivniDani[zadnjiIdx].datum = PAKET_STIGAO_DATUM;
+        }
+      }
+
+      for (let i = aktivniDani.length - 2; i >= 0; i--) {
+        if (aktivniDani[i].datum > aktivniDani[i + 1].datum) {
+          aktivniDani[i].datum = aktivniDani[i + 1].datum;
+        }
+      }
+
+      aktivniDani.forEach((d, idx) => {
+        const hrDatum = formatirajHRDatum(d.datum);
+        if (idx === aktivniDani.length - 1) {
+          d.prikazDatuma = `${hrDatum} · Misija ispunjena!`;
+        } else {
+          d.prikazDatuma = hrDatum;
+        }
+      });
+
+      otkljucani = aktivniDani.filter((d) => d.datum <= danasYMD);
+      trenutniDan = otkljucani.length > 0 ? otkljucani[otkljucani.length - 1] : null;
+    }
+
+    function renderStatusBar() {
+      if (trenutniDan) {
+        document.getElementById('currentLocation').textContent = trenutniDan.lokacija;
+        document.getElementById('percentPill').textContent = `${trenutniDan.postotak} %`;
+        document.getElementById('progressBar').style.width = `${trenutniDan.postotak}%`;
+        document.getElementById('sleighBarIcon').style.left = `clamp(42px, ${trenutniDan.postotak}%, calc(100% - 42px))`;
+        document.getElementById('statKm').textContent = trenutniDan.km;
+        document.getElementById('statTransport').textContent = trenutniDan.prijevoz;
+        document.getElementById('statMood').textContent = trenutniDan.status;
+      } else {
+        document.getElementById('currentLocation').textContent = 'Polazak 6. prosinca ujutro!';
+        document.getElementById('percentPill').textContent = '0 %';
+        document.getElementById('progressBar').style.width = '2%';
+        document.getElementById('sleighBarIcon').style.left = '42px';
+        document.getElementById('statKm').textContent = '2.350 km';
+        document.getElementById('statTransport').textContent = 'Čeka zoru Sv. Nikole';
+        document.getElementById('statMood').textContent = 'U čizmici';
+      }
+    }
+
+    function renderMap() {
+      if (!mapMetrics) return;
+      if (leafletMap) {
+        leafletMap.remove();
+        leafletMap = null;
+      }
+
+      const aspect = mapMetrics.aspect;
+      const mapHeightUnits = 100 * aspect;
+      const bounds = [[0, 0], [mapHeightUnits, 100]];
+
+      function toLatLng(xy) {
+        return [(100 - xy[1]) * aspect, xy[0]];
+      }
+
+      const pocetniBounds = L.latLngBounds(
+        toLatLng([POCETNI_KADAR.goreLijevo[0], POCETNI_KADAR.doljeDesno[1]]),
+        toLatLng([POCETNI_KADAR.doljeDesno[0], POCETNI_KADAR.goreLijevo[1]])
+      );
+
+      function napraviKrivulju(startXY, endXY) {
+        const tocke = [];
+        const koraci = 20;
+        const midX = (startXY[0] + endXY[0]) / 2;
+        const midY = (startXY[1] + endXY[1]) / 2 - 3;
+        for (let i = 0; i <= koraci; i++) {
+          const t = i / koraci;
+          const x = (1 - t) * (1 - t) * startXY[0] + 2 * (1 - t) * t * midX + t * t * endXY[0];
+          const y = (1 - t) * (1 - t) * startXY[1] + 2 * (1 - t) * t * midY + t * t * endXY[1];
+          tocke.push(toLatLng([x, y]));
+        }
+        return tocke;
+      }
+
+      const map = L.map('map', {
+        crs: L.CRS.Simple,
+        attributionControl: false,
+        minZoom: 1.4,
+        maxZoom: 5.5,
+        zoomSnap: 0.05,
+        zoomControl: false,
+        scrollWheelZoom: false,
+        maxBounds: bounds,
+        maxBoundsViscosity: 0.9
+      });
+      leafletMap = map;
+
+      L.control.zoom({ position: 'topright' }).addTo(map);
+      L.imageOverlay(KARTA_SLIKA, bounds).addTo(map);
+      map.fitBounds(pocetniBounds, { padding: [0, 0] });
+
+      let aktivneXY = aktivniDani[0].coords;
+
+      // Kućica u Osijeku (39x42, ne mijenja veličinu pri zumiranju)
+      const osijekIcon = L.divIcon({
+        className: 'sleigh-custom-marker',
+        html: `<img src="${KUCA_SLIKA}" class="house-img-icon" alt="Kućica u Osijeku" onerror="this.outerHTML='<div class=&quot;home-marker&quot;>🏠</div>'" />`,
+        iconSize: [39, 42],
+        iconAnchor: [20, 38],
+        popupAnchor: [0, -39]
+      });
+
+      L.marker(toLatLng(OSIJEK_COORDS), { icon: osijekIcon, zIndexOffset: 200 })
+        .addTo(map)
+        .bindPopup('<strong>Odredište: Osijek</strong><br/>Ovdje te čeka pošiljka!');
+
+      if (otkljucani.length > 0) {
+        aktivneXY = trenutniDan.coords;
+
+        const svePrijedjene = [];
+        otkljucani.forEach((d) => {
+          if (d.ruta && d.ruta.length > 0) {
+            d.ruta.forEach((p) => svePrijedjene.push(toLatLng(p)));
+          } else {
+            svePrijedjene.push(toLatLng(d.coords));
+          }
+        });
+
+        if (svePrijedjene.length > 1) {
+          L.polyline(svePrijedjene, {
+            color: '#faf1df',
+            weight: 6,
+            opacity: 0.85,
+            smoothFactor: 1.5
+          }).addTo(map);
+
+          L.polyline(svePrijedjene, {
+            color: '#7e2124',
+            weight: 3.5,
+            dashArray: '8, 6',
+            opacity: 0.95,
+            smoothFactor: 1.5
+          }).addTo(map);
+        }
+
+        if (trenutniDan.postotak < 100 && (aktivneXY[0] !== OSIJEK_COORDS[0] || aktivneXY[1] !== OSIJEK_COORDS[1])) {
+          L.polyline(napraviKrivulju(aktivneXY, OSIJEK_COORDS), {
+            color: '#7e2124',
+            weight: 2,
+            dashArray: '5, 8',
+            opacity: 0.45
+          }).addTo(map);
+        }
+
+        const grupirani = new Map();
+        otkljucani.slice(0, -1).forEach((d) => {
+          const key = `${d.coords[0]},${d.coords[1]}`;
+          if (!grupirani.has(key)) grupirani.set(key, []);
+          grupirani.get(key).push(d);
+        });
+
+        grupirani.forEach((lista) => {
+          const zadnji = lista[lista.length - 1];
+          const sadrzaj = lista.map((d) => {
+            const imgPopup = d.slika
+              ? `<img class="popup-img" src="${d.slika}" alt="Crtež vilenjaka" />`
+              : '';
+            return `<div style="margin-bottom: 6px;"><strong>${d.prikazDatuma}</strong><br/><em>${d.lokacija}</em><br/><small>${d.tekst}</small>${imgPopup}</div>`;
+          }).join('<hr style="border:none;border-top:1px dashed #d0bd95;margin:6px 0;" />');
+
+          L.circleMarker(toLatLng(zadnji.coords), {
+            radius: 5.5,
+            color: '#faf1df',
+            weight: 2,
+            fillColor: '#334e3a',
+            fillOpacity: 1
+          })
+            .addTo(map)
+            .bindPopup(sadrzaj);
+        });
+
+        DODATNE_TOCKE.forEach((t) => {
+          if (t.datum <= danasYMD) {
+            const imgPopup = t.slika
+              ? `<img class="popup-img" src="${t.slika}" alt="${t.naslov}" />`
+              : '';
+            L.circleMarker(toLatLng(t.coords), {
+              radius: 6,
+              color: '#faf1df',
+              weight: 2,
+              fillColor: '#b3822b',
+              fillOpacity: 1
+            })
+              .addTo(map)
+              .bindPopup(`<strong>✨ ${t.naslov}</strong><br/><small>${t.tekst}</small>${imgPopup}`);
+          }
+        });
+
+        // Saonice na karti (50x32, ne mijenjaju veličinu pri zumiranju)
+        const sleighIcon = L.divIcon({
+          className: 'sleigh-custom-marker',
+          html: `<img src="${SAONICE_SLIKA}" class="sleigh-img-icon" alt="Saonice" onerror="this.outerHTML='🛷'" />`,
+          iconSize: [50, 32],
+          iconAnchor: [30, 27],
+          popupAnchor: [0, -28]
+        });
+
+        const todayImgPopup = trenutniDan.slika
+          ? `<img class="popup-img" src="${trenutniDan.slika}" alt="Današnji crtež" />`
+          : '';
+
+        L.marker(toLatLng(aktivneXY), { icon: sleighIcon, zIndexOffset: 500 })
+          .addTo(map)
+          .bindPopup(`<strong>📍 ${trenutniDan.prikazDatuma}</strong><br/>${trenutniDan.lokacija}<br/><small>${trenutniDan.status}</small>${todayImgPopup}`);
+
+      } else {
+        L.polyline(napraviKrivulju(aktivniDani[0].coords, OSIJEK_COORDS), {
+          color: '#7e2124',
+          weight: 2,
+          dashArray: '5, 8',
+          opacity: 0.45
+        }).addTo(map);
+
+        const waitIcon = L.divIcon({
+          className: 'sleigh-custom-marker',
+          html: '<div class="home-marker" style="background:var(--berry);">📦</div>',
+          iconSize: [30, 30],
+          iconAnchor: [15, 15],
+          popupAnchor: [0, -16]
+        });
+
+        L.marker(toLatLng(aktivniDani[0].coords), { icon: waitIcon })
+          .addTo(map)
+          .bindPopup('<strong>🇪🇸 Španjolska</strong><br/>Polazak 6. prosinca!');
+      }
+
+      document.getElementById('zoomSleighBtn').onclick = () => {
+        const currentZoom = map.getZoom();
+        map.flyTo(toLatLng(aktivneXY), Math.max(currentZoom, 4.0), { duration: 0.8 });
+      };
+
+      document.getElementById('zoomRouteBtn').onclick = () => {
+        map.closePopup();
+        map.fitBounds(pocetniBounds, { padding: [0, 0] });
+      };
+    }
+
+    const bgImg = new Image();
+    bgImg.onload = function () {
+      mapMetrics = {
+        aspect: (bgImg.naturalHeight || 1) / (bgImg.naturalWidth || 1)
+      };
+      if (appInitialized) {
+        renderMap();
+      }
+    };
+    bgImg.onerror = function () {
+      document.getElementById('map').innerHTML =
+        `<div class="map-error">Ne mogu pronaći sliku karte "${KARTA_SLIKA}".<br/>Provjeri nalazi li se u istom folderu kao index.html i zove li se točno tako (.jpg ili .png).</div>`;
+    };
+    bgImg.src = KARTA_SLIKA;
+
+    // Lightbox za pregled slika iz dnevnika u punoj veličini
+    const lightboxEl = document.getElementById('photoLightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const lightboxClose = document.getElementById('lightboxClose');
+    const lightboxPrev = document.getElementById('lightboxPrev');
+    const lightboxNext = document.getElementById('lightboxNext');
+    let activeGallery = [];
+    let activeGalleryIdx = 0;
+
+    function showLightboxImage() {
+      if (!activeGallery.length) return;
+      lightboxImg.src = activeGallery[activeGalleryIdx];
+      const hasMultiple = activeGallery.length > 1;
+      lightboxPrev.hidden = !hasMultiple;
+      lightboxNext.hidden = !hasMultiple;
+    }
+
+    function openLightbox(urls, startIdx) {
+      activeGallery = urls;
+      activeGalleryIdx = startIdx;
+      showLightboxImage();
+      lightboxEl.classList.add('open');
+      lightboxEl.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeLightbox() {
+      lightboxEl.classList.remove('open');
+      lightboxEl.setAttribute('aria-hidden', 'true');
+      lightboxImg.src = '';
+    }
+
+    lightboxClose.addEventListener('click', closeLightbox);
+    lightboxPrev.addEventListener('click', (e) => {
+      e.stopPropagation();
+      activeGalleryIdx = (activeGalleryIdx - 1 + activeGallery.length) % activeGallery.length;
+      showLightboxImage();
+    });
+    lightboxNext.addEventListener('click', (e) => {
+      e.stopPropagation();
+      activeGalleryIdx = (activeGalleryIdx + 1) % activeGallery.length;
+      showLightboxImage();
+    });
+    lightboxEl.addEventListener('click', (e) => {
+      if (e.target === lightboxEl) closeLightbox();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (!lightboxEl.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft' && activeGallery.length > 1) {
+        activeGalleryIdx = (activeGalleryIdx - 1 + activeGallery.length) % activeGallery.length;
+        showLightboxImage();
+      }
+      if (e.key === 'ArrowRight' && activeGallery.length > 1) {
+        activeGalleryIdx = (activeGalleryIdx + 1) % activeGallery.length;
+        showLightboxImage();
+      }
+    });
+
+    function buildPhotoGrid(gridEl, item) {
+      let candidates = [];
+      if (Array.isArray(item.slike) && item.slike.length > 0) {
+        candidates = item.slike.slice(0, MAX_SLIKA_PO_DANU);
+      } else {
+        for (let n = 1; n <= MAX_SLIKA_PO_DANU; n++) {
+          candidates.push(`${SLIKE_MAPA}/dan${item.korak}-${n}.jpg`);
+        }
+      }
+
+      const loadedSlots = new Array(candidates.length).fill(null);
+
+      function renderLoadedGrid() {
+        const items = loadedSlots.filter(Boolean).slice(0, MAX_SLIKA_PO_DANU);
+        gridEl.innerHTML = '';
+        gridEl.dataset.count = String(items.length);
+        gridEl.classList.toggle(
+          'first-portrait',
+          items.length === 3 && items[0].h > items[0].w * 1.08
+        );
+
+        const galleryUrls = items.map((entry) => entry.url);
+
+        items.forEach((entry, idx) => {
+          const tile = document.createElement('div');
+          tile.className = 'photo-tile';
+          if (entry.w > 0 && entry.w < 180) {
+            tile.classList.add('is-tiny');
+          }
+
+          const imgEl = document.createElement('img');
+          imgEl.src = entry.url;
+          imgEl.alt = `${item.lokacija} - slika ${idx + 1}`;
+          tile.appendChild(imgEl);
+
+          tile.addEventListener('click', () => {
+            openLightbox(galleryUrls, idx);
+          });
+
+          gridEl.appendChild(tile);
+        });
+      }
+
+      candidates.forEach((url, slotIdx) => {
+        const probe = new Image();
+        probe.onload = function () {
+          loadedSlots[slotIdx] = {
+            url,
+            w: probe.naturalWidth || 0,
+            h: probe.naturalHeight || 0
+          };
+          renderLoadedGrid();
+        };
+        probe.src = url;
+      });
+    }
+
+    function renderEntries() {
+      const entriesList = document.getElementById('entriesList');
+      entriesList.innerHTML = '';
+
+      if (otkljucani.length === 0) {
+        const waitBox = document.createElement('div');
+        waitBox.className = 'entry today';
+        waitBox.innerHTML = `
+          <div class="entry-top">
+            <span class="entry-date">Polazak 6. prosinca</span>
+            <span class="entry-loc">Španjolska</span>
+          </div>
+          <p class="entry-text">Saonice i vilenjaci su u pripravnosti. Sutra ujutro stiže prvi službeni zapis s terena!</p>
+        `;
+        entriesList.appendChild(waitBox);
+      } else {
+        [...otkljucani].reverse().forEach((item, idx) => {
+          const card = document.createElement('article');
+          card.className = 'entry';
+          if (idx === 0) {
+            card.classList.add(item.postotak === 100 ? 'arrived' : 'today');
+          }
+
+          const slikaHTML = item.slika
+            ? `<div class="sketch-frame">
+                 <img src="${item.slika}" alt="Crtež vilenjaka" loading="lazy" />
+                 ${item.opisSlike ? `<div class="sketch-caption">${item.opisSlike}</div>` : ''}
+               </div>`
+            : '';
+
+          card.innerHTML = `
+            <div class="entry-top">
+              <span class="entry-date">${idx === 0 ? '📍 ' : '✓ '}${item.prikazDatuma}</span>
+              <span class="entry-loc">${item.lokacija}</span>
+            </div>
+            <p class="entry-text">${item.tekst}</p>
+            ${slikaHTML}
+            <div class="photo-grid" data-count="0"></div>
+          `;
+
+          const gridEl = card.querySelector('.photo-grid');
+          buildPhotoGrid(gridEl, item);
+
+          entriesList.appendChild(card);
+        });
+      }
+    }
+
+    // Tajni Admin Panel (?admin=1) s izravnim spremanjem na GitHub Pages (status.json)
+    const GH_STORAGE_KEY = 'nikola_gh_admin_cfg_v1';
+
+    function loadGhConfig() {
+      let saved = {};
+      try {
+        saved = JSON.parse(localStorage.getItem(GH_STORAGE_KEY) || '{}');
+      } catch (e) {
+        saved = {};
+      }
+      const host = window.location.hostname || '';
+      const pathParts = (window.location.pathname || '').split('/').filter(Boolean);
+      const autoOwner = host.endsWith('.github.io') ? host.split('.')[0] : '';
+      const autoRepo = host.endsWith('.github.io') && pathParts.length > 0 ? pathParts[0] : '';
+      return {
+        owner: saved.owner || autoOwner,
+        repo: saved.repo || autoRepo,
+        token: saved.token || ''
+      };
+    }
+
+    function saveGhConfig(cfg) {
+      localStorage.setItem(GH_STORAGE_KEY, JSON.stringify(cfg));
+    }
+
+    function updateAdminPanelUI() {
+      if (!isAdminMode) return;
+      const summaryEl = document.getElementById('adminSummary');
+      const nextBtn = document.getElementById('adminNextBtn');
+      const undoBtn = document.getElementById('adminUndoBtn');
+
+      const nextIdx = aktivniDani.findIndex((d) => d.datum > danasYMD);
+      const currentText = trenutniDan
+        ? `<strong>${trenutniDan.korak}. ${trenutniDan.lokacija}</strong> (${trenutniDan.prikazDatuma})`
+        : 'Još nije krenulo (polazak 6. prosinca)';
+
+      if (nextIdx !== -1) {
+        const sljedeci = aktivniDani[nextIdx];
+        const datumZaUpis = isTestMode ? danasYMD : stvarniDanasYMD;
+        summaryEl.innerHTML =
+          `Trenutno aktivno: ${currentText}<br/>` +
+          `Sljedeći korak: <strong>${sljedeci.korak}. ${sljedeci.lokacija}</strong> (upisat će datum: <strong>${formatirajHRDatum(datumZaUpis)}</strong>)`;
+        nextBtn.disabled = false;
+      } else {
+        summaryEl.innerHTML = `Trenutno aktivno: ${currentText}<br/><strong>Svi koraci do kraja puta su već otključani!</strong>`;
+        nextBtn.disabled = true;
+      }
+
+      const remoteKeys = Object.keys(remotePomaknutiDatumi);
+      undoBtn.disabled = remoteKeys.length === 0;
+    }
+
+    async function saveStatusJsonToGitHub(newOverrides) {
+      const cfg = loadGhConfig();
+      const msgEl = document.getElementById('adminMsg');
+      if (!cfg.owner || !cfg.repo || !cfg.token) {
+        document.getElementById('adminSetupBox').hidden = false;
+        msgEl.className = 'admin-msg is-error';
+        msgEl.textContent = 'Prvo upiši GitHub korisnika, repozitorij i Token u Postavkama GitHuba.';
+        return false;
+      }
+
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${STATUS_JSON_DATOTEKA}`;
+      const headers = {
+        'Authorization': `Bearer ${cfg.token}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      };
+
+      let existingSha = null;
+      const getResp = await fetch(apiUrl, { headers, cache: 'no-store' });
+      if (getResp.ok) {
+        const info = await getResp.json();
+        existingSha = info.sha || null;
+      } else if (getResp.status !== 404) {
+        throw new Error(`GitHub greška (${getResp.status}). Provjeri Token i naziv repozitorija.`);
+      }
+
+      const jsonBody = JSON.stringify(newOverrides, null, 2) + '\n';
+      const base64Content = btoa(unescape(encodeURIComponent(jsonBody)));
+
+      const payload = {
+        message: 'Azuriranje statusa posiljke za Emu',
+        content: base64Content
+      };
+      if (existingSha) {
+        payload.sha = existingSha;
+      }
+
+      const putResp = await fetch(apiUrl, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify(payload)
+      });
+
+      if (!putResp.ok) {
+        throw new Error(`Spremanje nije uspjelo (${putResp.status}). Provjeri ima li Token ovlasti Contents: Read and write.`);
+      }
+      return true;
+    }
+
+    function setupAdminPanel() {
+      if (!isAdminMode) return;
+      const panel = document.getElementById('adminPanel');
+      const setupToggle = document.getElementById('adminSetupToggle');
+      const setupBox = document.getElementById('adminSetupBox');
+      const ownerInput = document.getElementById('ghOwner');
+      const repoInput = document.getElementById('ghRepo');
+      const tokenInput = document.getElementById('ghToken');
+      const saveBtn = document.getElementById('ghSaveBtn');
+      const nextBtn = document.getElementById('adminNextBtn');
+      const undoBtn = document.getElementById('adminUndoBtn');
+      const msgEl = document.getElementById('adminMsg');
+
+      panel.style.display = 'block';
+      const cfg = loadGhConfig();
+      ownerInput.value = cfg.owner;
+      repoInput.value = cfg.repo;
+      tokenInput.value = cfg.token;
+      if (!cfg.owner || !cfg.repo || !cfg.token) {
+        setupBox.hidden = false;
+      }
+
+      setupToggle.addEventListener('click', () => {
+        setupBox.hidden = !setupBox.hidden;
+      });
+
+      saveBtn.addEventListener('click', () => {
+        saveGhConfig({
+          owner: ownerInput.value.trim(),
+          repo: repoInput.value.trim(),
+          token: tokenInput.value.trim()
+        });
+        setupBox.hidden = true;
+        msgEl.className = 'admin-msg';
+        msgEl.textContent = 'GitHub spoj je spremljen u ovaj preglednik.';
+      });
+
+      nextBtn.addEventListener('click', async () => {
+        const nextIdx = aktivniDani.findIndex((d) => d.datum > danasYMD);
+        if (nextIdx === -1) return;
+
+        const targetKorak = aktivniDani[nextIdx].korak;
+        const targetLokacija = aktivniDani[nextIdx].lokacija;
+        const datumZaUpis = isTestMode ? danasYMD : stvarniDanasYMD;
+
+        const updated = { ...remotePomaknutiDatumi, [String(targetKorak)]: datumZaUpis };
+
+        nextBtn.disabled = true;
+        undoBtn.disabled = true;
+        msgEl.className = 'admin-msg';
+        msgEl.textContent = 'Spremam na GitHub...';
+
+        try {
+          const ok = await saveStatusJsonToGitHub(updated);
+          if (ok) {
+            remotePomaknutiDatumi = updated;
+            renderAll();
+            msgEl.className = 'admin-msg';
+            msgEl.textContent = `Spremljeno! Korak ${targetKorak} (${targetLokacija}) dobio je datum ${formatirajHRDatum(datumZaUpis)}. Na GitHub Pagesu će biti vidljivo za ~30-60 s.`;
+          }
+        } catch (err) {
+          msgEl.className = 'admin-msg is-error';
+          msgEl.textContent = err.message || 'Došlo je do greške pri spremanju.';
+        } finally {
+          updateAdminPanelUI();
+        }
+      });
+
+      undoBtn.addEventListener('click', async () => {
+        const keys = Object.keys(remotePomaknutiDatumi).map(Number).filter((n) => !Number.isNaN(n)).sort((a, b) => a - b);
+        if (keys.length === 0) return;
+
+        const lastKey = String(keys[keys.length - 1]);
+        const updated = { ...remotePomaknutiDatumi };
+        delete updated[lastKey];
+
+        nextBtn.disabled = true;
+        undoBtn.disabled = true;
+        msgEl.className = 'admin-msg';
+        msgEl.textContent = 'Vraćam zadnji pomak...';
+
+        try {
+          const ok = await saveStatusJsonToGitHub(updated);
+          if (ok) {
+            remotePomaknutiDatumi = updated;
+            renderAll();
+            msgEl.className = 'admin-msg';
+            msgEl.textContent = `Vraćeno! Uklonjen je ručni pomak za korak ${lastKey}.`;
+          }
+        } catch (err) {
+          msgEl.className = 'admin-msg is-error';
+          msgEl.textContent = err.message || 'Greška pri vraćanju statusa.';
+        } finally {
+          updateAdminPanelUI();
+        }
+      });
+    }
+
+    function renderAll() {
+      izracunajDane();
+      renderStatusBar();
+      renderEntries();
+      if (mapMetrics) {
+        renderMap();
+      }
+      updateAdminPanelUI();
+    }
+
+    async function loadRemoteStatus() {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 1800);
+        const resp = await fetch(`${STATUS_JSON_DATOTEKA}?t=${Date.now()}`, {
+          cache: 'no-store',
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && typeof data === 'object' && !Array.isArray(data)) {
+            remotePomaknutiDatumi = data;
+          }
+        }
+      } catch (e) {
+        // Lokalno testiranje ili dok status.json još ne postoji
+      }
+    }
+
+    (async function initApp() {
+      await loadRemoteStatus();
+      appInitialized = true;
+      setupAdminPanel();
+      renderAll();
+    })();
+
+    let carrotIdx = 0;
+    let coffeeIdx = 0;
+    const replyEl = document.getElementById('boostReply');
+
+    document.getElementById('boostCarrotBtn').addEventListener('click', () => {
+      replyEl.textContent = MRKVA_PORUKE[carrotIdx % MRKVA_PORUKE.length];
+      carrotIdx++;
+    });
+
+    document.getElementById('boostCoffeeBtn').addEventListener('click', () => {
+      replyEl.textContent = KAVA_PORUKE[coffeeIdx % KAVA_PORUKE.length];
+      coffeeIdx++;
+    });
+
+    const canvas = document.getElementById('snowCanvas');
+    const ctx = canvas.getContext('2d');
+    let flakes = [];
+
+    function resizeSnow() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    function initSnow() {
+      flakes = Array.from({ length: 42 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2.2 + 1,
+        s: Math.random() * 0.65 + 0.3,
+        d: Math.random() * 0.45 - 0.22
+      }));
+    }
+
+    function drawSnow() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'rgba(250, 241, 223, 0.72)';
+      ctx.beginPath();
+      for (const f of flakes) {
+        ctx.moveTo(f.x, f.y);
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        f.y += f.s;
+        f.x += f.d;
+        if (f.y > canvas.height) {
+          f.y = -5;
+          f.x = Math.random() * canvas.width;
+        }
+        if (f.x > canvas.width) f.x = 0;
+        if (f.x < 0) f.x = canvas.width;
+      }
+      ctx.fill();
+      requestAnimationFrame(drawSnow);
+    }
+
+    resizeSnow();
+    initSnow();
+    drawSnow();
+    window.addEventListener('resize', resizeSnow);
+  </script>
+</body>
+</html>
