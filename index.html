@@ -26,18 +26,14 @@
     // Datoteka na GitHub Pagesu u koju tajni ?admin=1 gumb sprema ubrzane statuse
     const STATUS_JSON_DATOTEKA = 'status.json';
 
-    // TESTIRANJE: Upiši npr. '2026-12-12' da vidiš rutu do tog dana.
-    // PRIJE OBJAVE ZA EMU OBAVEZNO VRATI NA: null
-    const TEST_DATUM = '2026-12-12';
+    // PRODUKCIJA UŽIVO: mora biti null
+    const TEST_DATUM = null;
 
-    // RANIJI DOLAZAK: Brzi prečac za zadnji korak ako paket stigne prije 21.12.
+    // RANIJI DOLAZAK: Brzi prečac za zadnji korak ako paket stigne prije 20.12.
     const PAKET_STIGAO_DATUM = null;
 
     // Ručni pomaci u samom kodu (automatski se spajaju s podacima iz status.json)
-    const POMAKNUTI_DATUMI = {
-      // 12: '2026-12-17',
-      // 13: '2026-12-17'
-    };
+    const POMAKNUTI_DATUMI = {};
 
     // Početni kadar na tvojoj karti
     const POCETNI_KADAR = {
@@ -88,7 +84,7 @@
       min-height: 100vh;
       line-height: 1.65;
       overflow-x: hidden;
-      padding: 18px 12px 68px;
+      padding: 18px 12px 72px;
     }
 
     /* 100% neprozirni bijeli sloj sa snježnom maglom (8 sekundi nakon pečata) */
@@ -311,12 +307,12 @@
       gap: 18px;
     }
 
-    /* Čisti vintage papir bez bijelih plastičnih naljepnica */
+    /* Oštra vintage tekstura papira bez razvlačenja na dugačkim karticama */
     .card {
       background-color: var(--paper-fallback);
       background-image: url('papir.jpg');
       background-repeat: repeat;
-      background-size: cover;
+      background-size: 100% auto;
       border: 3px double var(--paper-border);
       border-radius: 18px;
       padding: 24px 20px;
@@ -1100,13 +1096,30 @@
       border: 1px solid #fde5a7;
     }
 
+    /* Upečatljiva vintage vrpca na dnu stranice */
     .footer-note {
+      align-self: center;
       text-align: center;
-      font-size: 0.86rem;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: 1.15rem;
       font-weight: 700;
-      color: #f4ecdc;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+      color: #1e3323;
+      background-color: var(--paper-fallback);
+      background-image: url('papir.jpg');
+      background-size: 100% auto;
+      background-repeat: repeat;
+      border: 2px solid var(--paper-border);
+      border-radius: 999px;
+      padding: 10px 24px;
+      box-shadow: 0 8px 22px rgba(9, 18, 12, 0.48), inset 0 0 18px rgba(120, 85, 40, 0.16);
       margin-top: 4px;
+    }
+
+    .footer-note span {
+      color: var(--berry);
+      font-style: normal;
+      margin: 0 6px;
     }
 
     /* Diskretan gumb za glazbu u donjem desnom kutu */
@@ -1205,8 +1218,8 @@
 
       <div id="adminSetupBox" class="admin-setup" hidden>
         <div class="admin-field-row">
-          <input id="ghOwner" class="admin-input" type="text" placeholder="GitHub korisnik (npr. marko)" />
-          <input id="ghRepo" class="admin-input" type="text" placeholder="Naziv repozitorija (npr. nikola)" />
+          <input id="ghOwner" class="admin-input" type="text" placeholder="GitHub korisnik (npr. Tin0707)" />
+          <input id="ghRepo" class="admin-input" type="text" placeholder="Naziv repozitorija (npr. Sv.Nikola)" />
         </div>
         <input id="ghToken" class="admin-input" type="password" placeholder="GitHub Fine-grained Token (sprema se samo na ovaj uređaj)" />
         <button id="ghSaveBtn" class="admin-btn-secondary" type="button">Spremi GitHub spoj</button>
@@ -1283,7 +1296,7 @@
     </section>
 
     <div class="footer-note">
-      Svaki dan stiže nova lokacija i novi zapis s terena.
+      <span>✦</span> Svaki dan stiže nova lokacija i novi zapis s terena <span>✦</span>
     </div>
   </div>
 
@@ -1291,11 +1304,12 @@
     const OSIJEK_COORDS = [45.8, 67.1];
 
     // Svaki dan automatski traži do 4 slike: slike/dan1-1.jpg ... slike/dan16-4.jpg
-    // Po želji možeš za pojedini dan u polje `slike: []` upisati druga imena ili .png datoteke.
+    // Početni (dan 1) aktivan je odmah od 5.12., a od 6.12. svaki sljedeći dan kreće u 18:00.
     const DANI = [
       {
-        datum: '2026-12-06',
-        prikazDatuma: '6. prosinca',
+        datum: '2026-12-05',
+        otkljucajOd: '2026-12-05T00:00',
+        prikazDatuma: '5. prosinca',
         lokacija: 'Andaluzija, Španjolska',
         coords: [9.5, 73.7],
         ruta: [[9.5, 73.7]],
@@ -1309,8 +1323,8 @@
         slike: []
       },
       {
-        datum: '2026-12-07',
-        prikazDatuma: '7. prosinca',
+        datum: '2026-12-06',
+        prikazDatuma: '6. prosinca',
         lokacija: 'Andaluzija, Španjolska',
         coords: [9.5, 73.7],
         ruta: [[9.5, 73.7]],
@@ -1324,8 +1338,8 @@
         slike: []
       },
       {
-        datum: '2026-12-08',
-        prikazDatuma: '8. prosinca',
+        datum: '2026-12-07',
+        prikazDatuma: '7. prosinca',
         lokacija: 'Sjeveroistočna Španjolska',
         coords: [15.4, 66.3],
         ruta: [[10.2, 71.4], [10.7, 69.9], [10.9, 68.7], [11.2, 67.7], [11.7, 67], [12.3, 66.4], [13.1, 66.2], [14.3, 66.1], [15.4, 66.3]],
@@ -1339,8 +1353,8 @@
         slike: []
       },
       {
-        datum: '2026-12-09',
-        prikazDatuma: '9. prosinca',
+        datum: '2026-12-08',
+        prikazDatuma: '8. prosinca',
         lokacija: 'Južna Francuska',
         coords: [23.2, 64.6],
         ruta: [[16.7, 66.2], [17.9, 66.3], [19, 66], [19.9, 65.8], [21, 66], [21.9, 65.7], [22.8, 65.1], [23.2, 64.6]],
@@ -1354,8 +1368,8 @@
         slike: []
       },
       {
-        datum: '2026-12-10',
-        prikazDatuma: '10. prosinca',
+        datum: '2026-12-09',
+        prikazDatuma: '9. prosinca',
         lokacija: 'Okolica Lyona, Francuska',
         coords: [27.1, 62.4],
         ruta: [[24, 63.8], [24.7, 63.2], [25.5, 62.8], [26.3, 62.5], [27.1, 62.4]],
@@ -1369,8 +1383,8 @@
         slike: []
       },
       {
-        datum: '2026-12-11',
-        prikazDatuma: '11. prosinca',
+        datum: '2026-12-10',
+        prikazDatuma: '10. prosinca',
         lokacija: 'Švicarske Alpe',
         coords: [30.5, 62],
         ruta: [[28.4, 62.2], [29.2, 62.1], [29.9, 61.9], [30.5, 62]],
@@ -1384,8 +1398,8 @@
         slike: []
       },
       {
-        datum: '2026-12-12',
-        prikazDatuma: '12. prosinca',
+        datum: '2026-12-11',
+        prikazDatuma: '11. prosinca',
         lokacija: 'Vrh Alpa, Švicarska',
         coords: [32.8, 62.1],
         ruta: [[31.1, 62.1], [31.5, 62.1], [32.3, 62.1], [32.8, 62.1]],
@@ -1399,8 +1413,8 @@
         slike: []
       },
       {
-        datum: '2026-12-13',
-        prikazDatuma: '13. prosinca',
+        datum: '2026-12-12',
+        prikazDatuma: '12. prosinca',
         lokacija: 'Innsbruck, Austrija',
         coords: [37.4, 62.2],
         ruta: [[33.6, 62.3], [34.5, 62.3], [35, 62.1], [35.8, 62.1], [36.7, 62.1], [37.4, 62.2]],
@@ -1414,8 +1428,8 @@
         slike: []
       },
       {
-        datum: '2026-12-14',
-        prikazDatuma: '14. prosinca',
+        datum: '2026-12-13',
+        prikazDatuma: '13. prosinca',
         lokacija: 'Istočna Austrija',
         coords: [40.5, 63.3],
         ruta: [[38.3, 62.5], [39, 62.7], [39.9, 62.8], [40.5, 63.3]],
@@ -1429,8 +1443,8 @@
         slike: []
       },
       {
-        datum: '2026-12-15',
-        prikazDatuma: '15. prosinca',
+        datum: '2026-12-14',
+        prikazDatuma: '14. prosinca',
         lokacija: 'Maribor, Slovenija',
         coords: [40.6, 64.6],
         ruta: [[40.7, 64.1], [40.6, 64.6]],
@@ -1444,8 +1458,8 @@
         slike: []
       },
       {
-        datum: '2026-12-16',
-        prikazDatuma: '16. prosinca',
+        datum: '2026-12-15',
+        prikazDatuma: '15. prosinca',
         lokacija: 'Ptuj, prema granici',
         coords: [40.8, 65.8],
         ruta: [[40.4, 65.4], [40.8, 65.8]],
@@ -1459,8 +1473,8 @@
         slike: []
       },
       {
-        datum: '2026-12-17',
-        prikazDatuma: '17. prosinca',
+        datum: '2026-12-16',
+        prikazDatuma: '16. prosinca',
         lokacija: 'Zagreb, Hrvatska',
         coords: [42.1, 66.4],
         ruta: [[41.4, 66.2], [42.1, 66.4]],
@@ -1474,8 +1488,8 @@
         slike: []
       },
       {
-        datum: '2026-12-18',
-        prikazDatuma: '18. prosinca',
+        datum: '2026-12-17',
+        prikazDatuma: '17. prosinca',
         lokacija: 'Slavonski Brod, Hrvatska',
         coords: [43.5, 66.8],
         ruta: [[42.8, 66.7], [43.5, 66.8]],
@@ -1489,8 +1503,8 @@
         slike: []
       },
       {
-        datum: '2026-12-19',
-        prikazDatuma: '19. prosinca',
+        datum: '2026-12-18',
+        prikazDatuma: '18. prosinca',
         lokacija: 'Đakovo, Slavonija',
         coords: [45, 67.3],
         ruta: [[44, 67], [44.5, 67], [45, 67.3]],
@@ -1504,8 +1518,8 @@
         slike: []
       },
       {
-        datum: '2026-12-20',
-        prikazDatuma: '20. prosinca',
+        datum: '2026-12-19',
+        prikazDatuma: '19. prosinca',
         lokacija: 'Osijek, Hrvatska',
         coords: [45.8, 67.1],
         ruta: [[45.5, 67.3], [45.8, 67.1]],
@@ -1519,8 +1533,8 @@
         slike: []
       },
       {
-        datum: '2026-12-21',
-        prikazDatuma: '21. prosinca · Misija ispunjena!',
+        datum: '2026-12-20',
+        prikazDatuma: '20. prosinca · Misija ispunjena!',
         lokacija: 'Osijek, kod Eme',
         coords: [45.8, 67.1],
         ruta: [[45.8, 67.1]],
@@ -1590,6 +1604,13 @@
       return `${y}-${m}-${d}`;
     }
 
+    function getLocalYMHM(dateObj) {
+      const ymd = getLocalYMD(dateObj);
+      const hh = String(dateObj.getHours()).padStart(2, '0');
+      const mm = String(dateObj.getMinutes()).padStart(2, '0');
+      return `${ymd}T${hh}:${mm}`;
+    }
+
     function formatirajHRDatum(ymd) {
       const mjeseci = [
         'siječnja', 'veljače', 'ožujka', 'travnja', 'svibnja', 'lipnja',
@@ -1605,8 +1626,12 @@
     const aktivniTestDatum = imaUrlTest ? urlTestParam : (TEST_DATUM || null);
     const isTestMode = Boolean(aktivniTestDatum);
     const isAdminMode = params.get('admin') === '1';
-    const danasYMD = aktivniTestDatum ? aktivniTestDatum : getLocalYMD(new Date());
-    const stvarniDanasYMD = getLocalYMD(new Date());
+
+    const sadObj = new Date();
+    const stvarniDanasYMD = getLocalYMD(sadObj);
+    const stvarniSadYMHM = getLocalYMHM(sadObj);
+    const danasYMD = aktivniTestDatum ? aktivniTestDatum : stvarniDanasYMD;
+    const sadYMHM = aktivniTestDatum ? `${aktivniTestDatum}T23:59` : stvarniSadYMHM;
 
     if (isTestMode) {
       const banner = document.getElementById('testBanner');
@@ -1697,7 +1722,11 @@
     let trenutniDan = null;
 
     function izracunajDane() {
-      aktivniDani = DANI.map((d, idx) => ({ ...d, korak: idx + 1 }));
+      aktivniDani = DANI.map((d, idx) => ({
+        ...d,
+        korak: idx + 1,
+        otkljucajOd: d.otkljucajOd || `${d.datum}T18:00`
+      }));
 
       const spojeniPomaci = { ...POMAKNUTI_DATUMI, ...remotePomaknutiDatumi };
 
@@ -1705,6 +1734,7 @@
         const idx = Number(korakStr) - 1;
         if (idx >= 0 && idx < aktivniDani.length && noviDatum && /^\d{4}-\d{2}-\d{2}$/.test(noviDatum)) {
           aktivniDani[idx].datum = noviDatum;
+          aktivniDani[idx].otkljucajOd = `${noviDatum}T00:00`;
         }
       });
 
@@ -1712,12 +1742,16 @@
         const zadnjiIdx = aktivniDani.length - 1;
         if (!spojeniPomaci[zadnjiIdx + 1]) {
           aktivniDani[zadnjiIdx].datum = PAKET_STIGAO_DATUM;
+          aktivniDani[zadnjiIdx].otkljucajOd = `${PAKET_STIGAO_DATUM}T00:00`;
         }
       }
 
       for (let i = aktivniDani.length - 2; i >= 0; i--) {
         if (aktivniDani[i].datum > aktivniDani[i + 1].datum) {
           aktivniDani[i].datum = aktivniDani[i + 1].datum;
+        }
+        if (aktivniDani[i].otkljucajOd > aktivniDani[i + 1].otkljucajOd) {
+          aktivniDani[i].otkljucajOd = aktivniDani[i + 1].otkljucajOd;
         }
       }
 
@@ -1730,7 +1764,7 @@
         }
       });
 
-      otkljucani = aktivniDani.filter((d) => d.datum <= danasYMD);
+      otkljucani = aktivniDani.filter((d) => d.otkljucajOd <= sadYMHM);
       trenutniDan = otkljucani.length > 0 ? otkljucani[otkljucani.length - 1] : null;
     }
 
@@ -1744,13 +1778,13 @@
         document.getElementById('statTransport').textContent = trenutniDan.prijevoz;
         document.getElementById('statMood').textContent = trenutniDan.status;
       } else {
-        document.getElementById('currentLocation').textContent = 'Polazak 6. prosinca ujutro!';
+        document.getElementById('currentLocation').textContent = 'Priprema za polazak!';
         document.getElementById('percentPill').textContent = '0 %';
         document.getElementById('progressBar').style.width = '2%';
         document.getElementById('sleighBarIcon').style.left = '42px';
         document.getElementById('statKm').textContent = '2.350 km';
-        document.getElementById('statTransport').textContent = 'Čeka zoru Sv. Nikole';
-        document.getElementById('statMood').textContent = 'U čizmici';
+        document.getElementById('statTransport').textContent = 'Sortiranje i vaga';
+        document.getElementById('statMood').textContent = 'Spremno';
       }
     }
 
@@ -1937,7 +1971,7 @@
 
         L.marker(toLatLng(aktivniDani[0].coords), { icon: waitIcon })
           .addTo(map)
-          .bindPopup('<strong>🇪🇸 Španjolska</strong><br/>Polazak 6. prosinca!');
+          .bindPopup('<strong>🇪🇸 Španjolska</strong><br/>Pošiljka se priprema!');
       }
 
       document.getElementById('zoomSleighBtn').onclick = () => {
@@ -2090,10 +2124,10 @@
         waitBox.className = 'entry today';
         waitBox.innerHTML = `
           <div class="entry-top">
-            <span class="entry-date">Polazak 6. prosinca</span>
+            <span class="entry-date">Priprema za polazak</span>
             <span class="entry-loc">Španjolska</span>
           </div>
-          <p class="entry-text">Saonice i vilenjaci su u pripravnosti. Sutra ujutro stiže prvi službeni zapis s terena!</p>
+          <p class="entry-text">Saonice i vilenjaci su u pripravnosti. Uskoro stiže prvi službeni zapis s terena!</p>
         `;
         entriesList.appendChild(waitBox);
       } else {
@@ -2160,17 +2194,17 @@
       const nextBtn = document.getElementById('adminNextBtn');
       const undoBtn = document.getElementById('adminUndoBtn');
 
-      const nextIdx = aktivniDani.findIndex((d) => d.datum > danasYMD);
+      const nextIdx = aktivniDani.findIndex((d) => d.otkljucajOd > sadYMHM);
       const currentText = trenutniDan
         ? `<strong>${trenutniDan.korak}. ${trenutniDan.lokacija}</strong> (${trenutniDan.prikazDatuma})`
-        : 'Još nije krenulo (polazak 6. prosinca)';
+        : 'Još nije krenulo';
 
       if (nextIdx !== -1) {
         const sljedeci = aktivniDani[nextIdx];
         const datumZaUpis = isTestMode ? danasYMD : stvarniDanasYMD;
         summaryEl.innerHTML =
           `Trenutno aktivno: ${currentText}<br/>` +
-          `Sljedeći korak: <strong>${sljedeci.korak}. ${sljedeci.lokacija}</strong> (upisat će datum: <strong>${formatirajHRDatum(datumZaUpis)}</strong>)`;
+          `Sljedeći korak: <strong>${sljedeci.korak}. ${sljedeci.lokacija}</strong> (redovno ${formatirajHRDatum(sljedeci.datum)} u 18:00; klikom upisuje: <strong>${formatirajHRDatum(datumZaUpis)}</strong>)`;
         nextBtn.disabled = false;
       } else {
         summaryEl.innerHTML = `Trenutno aktivno: ${currentText}<br/><strong>Svi koraci do kraja puta su već otključani!</strong>`;
@@ -2268,7 +2302,7 @@
       });
 
       nextBtn.addEventListener('click', async () => {
-        const nextIdx = aktivniDani.findIndex((d) => d.datum > danasYMD);
+        const nextIdx = aktivniDani.findIndex((d) => d.otkljucajOd > sadYMHM);
         if (nextIdx === -1) return;
 
         const targetKorak = aktivniDani[nextIdx].korak;
